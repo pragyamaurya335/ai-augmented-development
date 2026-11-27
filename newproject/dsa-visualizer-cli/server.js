@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const SHARED_DIRS = [
+  { prefix: '/src/algorithms/', dir: path.resolve(__dirname, 'src', 'algorithms') },
+  { prefix: '/src/engine/', dir: path.resolve(__dirname, 'src', 'engine') }
+];
 const PORT = process.env.PORT || 3000;
 
 const MIME_TYPES = {
@@ -18,18 +22,32 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-const server = http.createServer((req, res) => {
-  const reqUrl = new URL(req.url, `http://${req.headers.host}`);
-  let pathname = reqUrl.pathname;
-
-  if (pathname === '/') {
-    pathname = '/index.html';
+function resolveSafePath(pathname) {
+  for (const { prefix, dir } of SHARED_DIRS) {
+    if (pathname.startsWith(prefix)) {
+      const relative = pathname.slice(prefix.length);
+      const resolved = path.resolve(dir, relative);
+      if (resolved.startsWith(dir + path.sep)) {
+        return resolved;
+      }
+      return null;
+    }
   }
 
-  const filePath = path.join(PUBLIC_DIR, pathname);
+  const relativePublic = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const resolved = path.resolve(PUBLIC_DIR, relativePublic);
+  if (resolved === PUBLIC_DIR || resolved.startsWith(PUBLIC_DIR + path.sep)) {
+    return resolved;
+  }
+  return null;
+}
 
-  // Security: prevent path traversal outside PUBLIC_DIR
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+const server = http.createServer((req, res) => {
+  const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const filePath = resolveSafePath(reqUrl.pathname);
+
+  // Security: prevent path traversal outside allowed directories
+  if (!filePath) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     return res.end('403 Forbidden');
   }

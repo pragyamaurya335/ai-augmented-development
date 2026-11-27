@@ -1,171 +1,38 @@
-// Algorithm Code Definition
-const sampleCodeLines = [
-  "function bubbleSort(arr) {",
-  "  const n = arr.length;",
-  "  for (let i = 0; i < n; i++) {",
-  "    for (let j = 0; j < n - i - 1; j++) {",
-  "      if (arr[j] > arr[j + 1]) {",
-  "        swap(arr, j, j + 1);",
-  "      }",
-  "    }",
-  "  }",
-  "}"
-];
+import { sortingAlgorithms, generateRandomArray } from '/src/algorithms/sorting/index.js';
+import { createTimeline } from '/src/engine/timeline.js';
+import { createPlaybackController } from '/src/engine/playbackController.js';
 
-// Interactive Preview Steps for Milestone 1
-const sampleSteps = [
-  {
-    step: 1,
-    line: 3,
-    comparisons: 0,
-    swaps: 0,
-    explanation: "Outer loop initialized (i = 0). Beginning first pass over the array.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 8, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 2,
-    line: 4,
-    comparisons: 0,
-    swaps: 0,
-    explanation: "Inner loop initialized (j = 0). Inspecting first pair.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 8, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 3,
-    line: 5,
-    comparisons: 1,
-    swaps: 0,
-    explanation: "Comparing arr[0] (4) and arr[1] (8). Since 4 < 8, no swap needed.",
-    bars: [
-      { val: 4, status: 'comparing' },
-      { val: 8, status: 'comparing' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 4,
-    line: 4,
-    comparisons: 1,
-    swaps: 0,
-    explanation: "Advancing to next pair (j = 1).",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 8, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 5,
-    line: 5,
-    comparisons: 2,
-    swaps: 0,
-    explanation: "Comparing arr[1] (8) and arr[2] (2). 8 > 2, so elements are out of order!",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 8, status: 'comparing' },
-      { val: 2, status: 'comparing' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 6,
-    line: 6,
-    comparisons: 2,
-    swaps: 1,
-    explanation: "Swapping arr[1] and arr[2]. Values 8 and 2 trade positions.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 2, status: 'swapping' },
-      { val: 8, status: 'swapping' },
-      { val: 6, status: 'normal' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 7,
-    line: 5,
-    comparisons: 3,
-    swaps: 1,
-    explanation: "Comparing arr[2] (8) and arr[3] (6). 8 > 6, so another swap is needed.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 8, status: 'comparing' },
-      { val: 6, status: 'comparing' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 8,
-    line: 6,
-    comparisons: 3,
-    swaps: 2,
-    explanation: "Swapping arr[2] and arr[3]. 8 bubbles toward the right.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'swapping' },
-      { val: 8, status: 'swapping' },
-      { val: 9, status: 'normal' }
-    ]
-  },
-  {
-    step: 9,
-    line: 5,
-    comparisons: 4,
-    swaps: 2,
-    explanation: "Comparing arr[3] (8) and arr[4] (9). 8 < 9, no swap needed.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 8, status: 'comparing' },
-      { val: 9, status: 'comparing' }
-    ]
-  },
-  {
-    step: 10,
-    line: 3,
-    comparisons: 4,
-    swaps: 2,
-    explanation: "First pass complete! Largest value (9) has bubbled to its final sorted index.",
-    bars: [
-      { val: 4, status: 'normal' },
-      { val: 2, status: 'normal' },
-      { val: 6, status: 'normal' },
-      { val: 8, status: 'normal' },
-      { val: 9, status: 'sorted' }
-    ]
-  }
-];
+const BAR_STATUS_TAGS = {
+  comparing: { className: 'yellow', text: 'Comparing' },
+  swapping: { className: 'magenta', text: 'Swapping' },
+  pivot: { className: 'cyan', text: 'Pivot/Active' },
+  sorted: { className: 'green', text: 'Sorted' }
+};
 
 // App State
-let currentStepIdx = 0;
-let isPlaying = false;
-let playTimer = null;
-let playbackSpeed = 1.0;
+let currentAlgoIndex = 0;
+let currentArray = [5, 2, 8, 4, 1, 7];
+
+const timeline = createTimeline(sortingAlgorithms[0].generateSnapshots(currentArray));
+const controller = createPlaybackController(timeline, {
+  speed: 1.0,
+  baseDelayMs: 1000
+});
 
 // DOM Elements
+const algoTabs = document.getElementById('algoTabs');
+const btnCycleAlgo = document.getElementById('btnCycleAlgo');
+const btnNewArray = document.getElementById('btnNewArray');
+const visualizerTitle = document.getElementById('visualizerTitle');
+const complexityBadge = document.getElementById('complexityBadge');
+const algoDescription = document.getElementById('algoDescription');
+const complexityChips = document.getElementById('complexityChips');
+const barsTitle = document.getElementById('barsTitle');
+const arrayPreview = document.getElementById('arrayPreview');
+const sampleBars = document.getElementById('sampleBars');
+const codeTitle = document.getElementById('codeTitle');
 const codeContainer = document.getElementById('codeContainer');
 const explanationText = document.getElementById('explanationText');
-const sampleBars = document.getElementById('sampleBars');
 const statStep = document.getElementById('statStep');
 const statComparisons = document.getElementById('statComparisons');
 const statSwaps = document.getElementById('statSwaps');
@@ -178,13 +45,69 @@ const btnPrev = document.getElementById('btnPrev');
 const btnReset = document.getElementById('btnReset');
 const speedButtons = document.querySelectorAll('.speed-btn');
 
-// Render Code Lines
-function renderCode(activeLineNum) {
+function getCurrentAlgo() {
+  return sortingAlgorithms[currentAlgoIndex];
+}
+
+function buildAlgoTabs() {
+  algoTabs.innerHTML = '';
+  sortingAlgorithms.forEach((algo, index) => {
+    const btn = document.createElement('button');
+    btn.className = 'algo-tab';
+    btn.type = 'button';
+    btn.dataset.algoIndex = String(index);
+    btn.setAttribute('role', 'tab');
+    btn.title = `Switch to ${algo.name} (Press ${index + 1})`;
+
+    const keyHint = document.createElement('kbd');
+    keyHint.textContent = String(index + 1);
+
+    const label = document.createElement('span');
+    label.textContent = algo.name;
+
+    btn.appendChild(keyHint);
+    btn.appendChild(label);
+    btn.addEventListener('click', () => loadAlgorithm(index));
+    algoTabs.appendChild(btn);
+  });
+}
+
+function updateAlgoMetaUI() {
+  const algo = getCurrentAlgo();
+  visualizerTitle.textContent = `[1] ${algo.name}`;
+  complexityBadge.textContent = `Time: ${algo.timeComplexity.average} | Space: ${algo.spaceComplexity}`;
+  codeTitle.textContent = `[2] ${algo.name} Source Code`;
+  algoDescription.textContent = algo.description;
+  arrayPreview.textContent = `Input: [${currentArray.join(', ')}]`;
+
+  const chips = [
+    ['Best', algo.timeComplexity.best],
+    ['Avg', algo.timeComplexity.average],
+    ['Worst', algo.timeComplexity.worst],
+    ['Space', algo.spaceComplexity]
+  ];
+  complexityChips.innerHTML = '';
+  for (const [label, value] of chips) {
+    const chip = document.createElement('span');
+    chip.className = 'complexity-chip';
+    chip.innerHTML = `${label}: <strong>${value}</strong>`;
+    complexityChips.appendChild(chip);
+  }
+
+  algoTabs.querySelectorAll('.algo-tab').forEach((tab, idx) => {
+    const isActive = idx === currentAlgoIndex;
+    tab.classList.toggle('active', isActive);
+    tab.setAttribute('aria-selected', String(isActive));
+  });
+}
+
+function renderCode(codeLines, activeLineNum) {
   codeContainer.innerHTML = '';
-  sampleCodeLines.forEach((lineText, idx) => {
+  codeLines.forEach((lineText, idx) => {
     const lineNum = idx + 1;
+    const isActive = lineNum === activeLineNum;
     const row = document.createElement('div');
-    row.className = `code-line ${lineNum === activeLineNum ? 'active' : ''}`;
+    row.className = `code-line ${isActive ? 'active' : ''}`;
 
     const numSpan = document.createElement('span');
     numSpan.className = 'line-num';
@@ -197,15 +120,21 @@ function renderCode(activeLineNum) {
     row.appendChild(numSpan);
     row.appendChild(textSpan);
     codeContainer.appendChild(row);
+
+    if (isActive) {
+      row.scrollIntoView({ block: 'nearest' });
+    }
   });
 }
 
-// Render Bars
 function renderBars(bars) {
   sampleBars.innerHTML = '';
+  const maxVal = Math.max(1, ...bars.map(b => b.val));
+
   bars.forEach((bar, idx) => {
+    const status = bar.status || 'normal';
     const row = document.createElement('div');
-    row.className = `bar-row ${bar.status}`;
+    row.className = `bar-row ${status}`;
 
     const indexSpan = document.createElement('span');
     indexSpan.className = 'bar-index';
@@ -217,26 +146,18 @@ function renderBars(bars) {
 
     const fillDiv = document.createElement('div');
     fillDiv.className = 'bar-fill';
-    fillDiv.style.width = `${bar.val * 10}px`;
+    const widthPx = Math.max(16, Math.round((bar.val / maxVal) * 220));
+    fillDiv.style.width = `${widthPx}px`;
 
     row.appendChild(indexSpan);
     row.appendChild(valSpan);
     row.appendChild(fillDiv);
 
-    if (bar.status === 'comparing') {
+    const tagMeta = BAR_STATUS_TAGS[status];
+    if (tagMeta) {
       const tag = document.createElement('span');
-      tag.className = 'action-tag yellow';
-      tag.textContent = 'Comparing';
-      row.appendChild(tag);
-    } else if (bar.status === 'swapping') {
-      const tag = document.createElement('span');
-      tag.className = 'action-tag yellow';
-      tag.textContent = 'Swapping';
-      row.appendChild(tag);
-    } else if (bar.status === 'sorted') {
-      const tag = document.createElement('span');
-      tag.className = 'action-tag green';
-      tag.textContent = 'Sorted';
+      tag.className = `action-tag ${tagMeta.className}`;
+      tag.textContent = tagMeta.text;
       row.appendChild(tag);
     }
 
@@ -244,119 +165,118 @@ function renderBars(bars) {
   });
 }
 
-// Update UI to current step
-function updateUI() {
-  const current = sampleSteps[currentStepIdx];
-  renderCode(current.line);
-  renderBars(current.bars);
-  explanationText.textContent = current.explanation;
-
-  statStep.textContent = `${current.step}/${sampleSteps.length}`;
-  statComparisons.textContent = current.comparisons;
-  statSwaps.textContent = current.swaps;
-
-  statState.textContent = isPlaying ? '[PLAYING]' : '[PAUSED]';
-  statState.style.color = isPlaying ? '#4ade80' : '#facc15';
-  statState.style.background = isPlaying ? 'rgba(74, 222, 128, 0.15)' : 'rgba(250, 204, 21, 0.15)';
-
-  playIcon.textContent = isPlaying ? '⏸' : '▶';
-  playLabel.textContent = isPlaying ? 'Pause' : 'Play';
+function syncSpeedButtons(activeSpeed) {
+  speedButtons.forEach((btn) => {
+    const btnSpeed = parseFloat(btn.dataset.speed);
+    btn.classList.toggle('active', Math.abs(btnSpeed - activeSpeed) < 0.01);
+  });
 }
 
-// Step Controls
-function nextStep() {
-  if (currentStepIdx < sampleSteps.length - 1) {
-    currentStepIdx++;
-    updateUI();
-  } else {
-    pause();
+function loadAlgorithm(newIndex, newArray = null) {
+  controller.pause();
+  currentAlgoIndex = ((newIndex % sortingAlgorithms.length) + sortingAlgorithms.length) % sortingAlgorithms.length;
+  if (Array.isArray(newArray) && newArray.length > 0) {
+    currentArray = [...newArray];
   }
+  const algo = getCurrentAlgo();
+  timeline.loadSnapshots(algo.generateSnapshots(currentArray));
+  updateAlgoMetaUI();
+  controller.reset();
 }
 
-function prevStep() {
-  if (currentStepIdx > 0) {
-    currentStepIdx--;
-    updateUI();
+// Subscribe to playback state updates
+controller.onUpdate((state) => {
+  const snapshot = state.snapshot;
+  if (!snapshot) return;
+
+  const algo = getCurrentAlgo();
+  barsTitle.textContent = `${algo.name} [Step ${state.stepNumber}/${state.totalSteps}]`;
+  renderBars(snapshot.bars);
+  renderCode(algo.code, snapshot.line);
+  explanationText.textContent = snapshot.explanation;
+
+  statStep.textContent = `${state.stepNumber}/${state.totalSteps}`;
+  statComparisons.textContent = snapshot.comparisons || 0;
+  statSwaps.textContent = snapshot.swaps || 0;
+
+  let badgeText = '[PAUSED]';
+  let badgeColor = '#facc15';
+  let badgeBg = 'rgba(250, 204, 21, 0.15)';
+
+  if (state.isPlaying) {
+    badgeText = '[PLAYING]';
+    badgeColor = '#4ade80';
+    badgeBg = 'rgba(74, 222, 128, 0.15)';
+  } else if (state.isAtEnd) {
+    badgeText = '[COMPLETED]';
+    badgeColor = '#38bdf8';
+    badgeBg = 'rgba(56, 189, 248, 0.15)';
   }
-}
 
-function resetSteps() {
-  pause();
-  currentStepIdx = 0;
-  updateUI();
-}
+  statState.textContent = badgeText;
+  statState.style.color = badgeColor;
+  statState.style.background = badgeBg;
 
-function play() {
-  if (currentStepIdx >= sampleSteps.length - 1) {
-    currentStepIdx = 0;
-  }
-  isPlaying = true;
-  updateUI();
-  scheduleNext();
-}
+  playIcon.textContent = state.isPlaying ? '⏸' : '▶';
+  playLabel.textContent = state.isPlaying ? 'Pause' : 'Play';
+  syncSpeedButtons(state.speed);
+});
 
-function pause() {
-  isPlaying = false;
-  if (playTimer) {
-    clearTimeout(playTimer);
-    playTimer = null;
-  }
-  updateUI();
-}
+// Button Event Listeners
+btnPlayPause.addEventListener('click', () => controller.togglePlay());
+btnNext.addEventListener('click', () => controller.next());
+btnPrev.addEventListener('click', () => controller.previous());
+btnReset.addEventListener('click', () => controller.reset());
+btnCycleAlgo.addEventListener('click', () => loadAlgorithm(currentAlgoIndex + 1));
+btnNewArray.addEventListener('click', () => {
+  loadAlgorithm(currentAlgoIndex, generateRandomArray(6, 2, 9));
+});
 
-function togglePlay() {
-  if (isPlaying) {
-    pause();
-  } else {
-    play();
-  }
-}
-
-function scheduleNext() {
-  if (!isPlaying) return;
-  const delay = 1000 / playbackSpeed;
-  playTimer = setTimeout(() => {
-    if (currentStepIdx < sampleSteps.length - 1) {
-      nextStep();
-      scheduleNext();
-    } else {
-      pause();
-    }
-  }, delay);
-}
-
-// Event Listeners
-btnPlayPause.addEventListener('click', togglePlay);
-btnNext.addEventListener('click', () => { pause(); nextStep(); });
-btnPrev.addEventListener('click', () => { pause(); prevStep(); });
-btnReset.addEventListener('click', resetSteps);
-
-speedButtons.forEach(btn => {
+speedButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    speedButtons.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    playbackSpeed = parseFloat(btn.dataset.speed);
+    controller.setSpeed(parseFloat(btn.dataset.speed));
   });
 });
 
 // Keyboard Hotkeys (matching CLI)
 window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  const key = e.key.toLowerCase();
+
   if (e.code === 'Space') {
     e.preventDefault();
-    togglePlay();
-  } else if (e.code === 'ArrowRight') {
+    controller.togglePlay();
+  } else if (e.code === 'ArrowRight' || key === 'n') {
     e.preventDefault();
-    pause();
-    nextStep();
-  } else if (e.code === 'ArrowLeft') {
+    controller.next();
+  } else if (e.code === 'ArrowLeft' || key === 'p') {
     e.preventDefault();
-    pause();
-    prevStep();
-  } else if (e.code === 'KeyR') {
+    controller.previous();
+  } else if (key === 'r') {
     e.preventDefault();
-    resetSteps();
+    controller.reset();
+  } else if (e.key === '+' || e.key === '=' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    controller.increaseSpeed();
+  } else if (e.key === '-' || e.key === '_' || e.code === 'ArrowDown') {
+    e.preventDefault();
+    controller.decreaseSpeed();
+  } else if (key >= '1' && key <= '5') {
+    e.preventDefault();
+    loadAlgorithm(Number(key) - 1);
+  } else if (key === 'm') {
+    e.preventDefault();
+    loadAlgorithm(currentAlgoIndex + 1);
+  } else if (key === 'g') {
+    e.preventDefault();
+    loadAlgorithm(currentAlgoIndex, generateRandomArray(6, 2, 9));
   }
 });
 
-// Initial Render
-updateUI();
+// Initial setup
+buildAlgoTabs();
+updateAlgoMetaUI();
+loadAlgorithm(0);
